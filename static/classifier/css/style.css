@@ -1,0 +1,349 @@
+:root {
+    --ocp-green-dark: #00542B;
+    --ocp-green: #00954F;
+    --ocp-green-light: #8CC63F;
+    --ocp-gray: #2E2E2E;
+    --ocp-bg: #F5F7F5;
+    --ocp-border: #E1E7E2;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: var(--ocp-bg);
+    color: var(--ocp-gray);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+a {
+    color: var(--ocp-green-dark);
+}
+
+/* ---------------------------------------------------------------- */
+/* Barre de navigation                                               */
+/* ---------------------------------------------------------------- */
+.ocp-navbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--ocp-border);
+    padding: 14px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.ocp-navbar img {
+    height: 42px;
+}
+
+.ocp-navbar .brand-text {
+    font-weight: 700;
+    color: var(--ocp-green-dark);
+    font-size: 15px;
+    letter-spacing: 0.5px;
+}
+
+.status-toggle-wrapper {
+    position: relative;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.history-link {
+    padding: 8px 16px;
+    font-size: 13.5px;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.status-toggle-btn {
+    padding: 8px 16px;
+    font-size: 13.5px;
+    white-space: nowrap;
+}
+
+.status-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 360px;
+    max-width: 90vw;
+    background: #ffffff;
+    border: 1px solid var(--ocp-border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    padding: 18px 20px;
+    z-index: 100;
+}
+
+.status-dropdown.open {
+    display: block;
+}
+
+.status-dropdown .status-badge {
+    margin-right: 6px;
+    margin-bottom: 6px;
+}
+
+.status-jobs-title {
+    margin-top: 14px;
+    margin-bottom: 4px;
+    font-weight: 600;
+    color: var(--ocp-green-dark);
+    font-size: 13.5px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Bandeau principal (hero)                                          */
+/* ---------------------------------------------------------------- */
+.ocp-hero {
+    background: linear-gradient(100deg, var(--ocp-green-dark) 0%, var(--ocp-green) 65%, var(--ocp-green-light) 130%);
+    color: #ffffff;
+    padding: 46px 40px;
+}
+
+.ocp-hero .container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.ocp-hero h1 {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 0 0 6px 0;
+}
+
+.ocp-hero p {
+    margin: 0;
+    color: #E9F7EE;
+    font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Contenu                                                            */
+/* ---------------------------------------------------------------- */
+.ocp-content {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 40px 60px 40px;
+}
+
+.ocp-panel {
+    background: #ffffff;
+    border: 1px solid var(--ocp-border);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.ocp-panel h2 {
+    color: var(--ocp-green-dark);
+    font-size: 18px;
+    margin-top: 0;
+    margin-bottom: 14px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-ok {
+    background-color: #E4F5E9;
+    color: var(--ocp-green-dark);
+}
+
+.status-warn {
+    background-color: #FBEAEA;
+    color: #A22;
+}
+
+.jobs-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.jobs-list span {
+    background-color: var(--ocp-bg);
+    border: 1px solid var(--ocp-border);
+    color: var(--ocp-green-dark);
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 14px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Formulaire upload                                                  */
+/* ---------------------------------------------------------------- */
+.upload-dropzone {
+    border: 2px dashed var(--ocp-green);
+    border-radius: 10px;
+    padding: 24px;
+    background-color: #FAFDFB;
+    text-align: center;
+}
+
+.upload-dropzone input[type="file"] {
+    margin-top: 10px;
+}
+
+.btn {
+    display: inline-block;
+    background-color: var(--ocp-green);
+    color: #ffffff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.btn:hover {
+    background-color: var(--ocp-green-dark);
+    color: #ffffff;
+}
+
+.btn-secondary {
+    background-color: #ffffff;
+    color: var(--ocp-green-dark);
+    border: 1.5px solid var(--ocp-green);
+}
+
+.btn-secondary:hover {
+    background-color: var(--ocp-bg);
+    color: var(--ocp-green-dark);
+}
+
+.actions-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- */
+/* Cartes de résultat                                                 */
+/* ---------------------------------------------------------------- */
+.result-card {
+    background-color: #ffffff;
+    border-left: 6px solid var(--ocp-green);
+    border: 1px solid var(--ocp-border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
+}
+
+.result-card.error-card {
+    border-left-color: #C0392B;
+}
+
+.confidence-pill {
+    display: inline-block;
+    background-color: var(--ocp-green-light);
+    color: var(--ocp-gray);
+    padding: 3px 12px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.result-card h3 {
+    color: var(--ocp-green-dark);
+    margin: 4px 0;
+    font-size: 17px;
+}
+
+.result-card .job-line {
+    font-size: 16px;
+    margin: 6px 0 0 0;
+}
+
+details.classement-details {
+    margin-top: 12px;
+    border-top: 1px solid var(--ocp-border);
+    padding-top: 10px;
+}
+
+details.classement-details summary {
+    cursor: pointer;
+    color: var(--ocp-green-dark);
+    font-weight: 600;
+    font-size: 13.5px;
+}
+
+.score-bar-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 50px;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+    font-size: 13px;
+}
+
+.score-bar-track {
+    background-color: var(--ocp-bg);
+    border-radius: 6px;
+    height: 14px;
+    overflow: hidden;
+    border: 1px solid var(--ocp-border);
+}
+
+.score-bar-fill {
+    background-color: var(--ocp-green);
+    height: 100%;
+}
+
+/* ---------------------------------------------------------------- */
+/* Tableau récapitulatif                                              */
+/* ---------------------------------------------------------------- */
+table.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+table.summary-table th {
+    text-align: left;
+    color: var(--ocp-green-dark);
+    border-bottom: 2px solid var(--ocp-border);
+    padding: 8px 10px;
+}
+
+table.summary-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ocp-border);
+}
+
+/* ---------------------------------------------------------------- */
+/* Pied de page                                                       */
+/* ---------------------------------------------------------------- */
+.ocp-footer {
+    background-color: var(--ocp-green-dark);
+    color: #DCEFE2;
+    text-align: center;
+    padding: 20px;
+    font-size: 12.5px;
+    margin-top: 40px;
+}

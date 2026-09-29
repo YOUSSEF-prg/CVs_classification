@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}OCP | Assistant d'Affectation des Stagiaires{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'classifier/css/style.css' %}">
+    <link rel="icon" href="{% static 'classifier/img/ocp_logo.png' %}">
+</head>
+<body>
+
+    <nav class="ocp-navbar">
+        <img src="{% static 'classifier/img/ocp_logo.png' %}" alt="Logo OCP Group">
+        <span class="brand-text">OCP GROUP — Assistant d'Affectation des Stagiaires</span>
+
+        <div class="status-toggle-wrapper">
+            <a href="{% url 'classifier:history' %}" class="btn btn-secondary history-link">🕘 Historique</a>
+
+            <button type="button" class="btn btn-secondary status-toggle-btn" onclick="toggleStatusPanel()">
+                ⚙️ État du modèle
+            </button>
+
+            <div id="statusPanel" class="status-dropdown">
+                {% if dataset_exists %}
+                    <span class="status-badge status-ok">✔ Dataset CV_Dataset détecté</span>
+                {% else %}
+                    <span class="status-badge status-warn">✖ Dossier CV_Dataset introuvable</span>
+                {% endif %}
+
+                {% if pipeline %}
+                    <span class="status-badge status-ok">✔ Modèle chargé</span>
+                    <p class="status-jobs-title">Postes reconnus par le modèle :</p>
+                    <div class="jobs-list">
+                        {% for job in pipeline.classes %}
+                            <span>{{ job }}</span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="status-jobs-title">
+                        <span class="status-badge status-warn">✖ Aucun modèle entraîné</span><br><br>
+                        Exécutez <code>python train_offline.py</code> depuis la racine du projet pour
+                        générer les fichiers du modèle, puis rechargez cette page.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <header class="ocp-hero">
+        <div class="container">
+            <h1>Assistant Intelligent d'Affectation des Stagiaires</h1>
+            <p>Analyse automatique des CV — Classification par poste</p>
+        </div>
+    </header>
+
+    <main class="ocp-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="ocp-footer">
+        Assistant IA d'affectation des stagiaires — Projet de stage — Style inspiré d'OCP Group
+    </footer>
+
+    <script>
+        function toggleStatusPanel() {
+            const panel = document.getElementById('statusPanel');
+            panel.classList.toggle('open');
+        }
+        // Ferme le panneau si on clique en dehors
+        document.addEventListener('click', function (event) {
+            const wrapper = document.querySelector('.status-toggle-wrapper');
+            const panel = document.getElementById('statusPanel');
+            if (wrapper && panel && !wrapper.contains(event.target)) {
+                panel.classList.remove('open');
+            }
+        });
+    </script>
+
+</body>
+</html>

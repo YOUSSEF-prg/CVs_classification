@@ -1,0 +1,50 @@
+{% extends "classifier/base.html" %}
+{% load static %}
+
+{% block content %}
+    <section class="ocp-panel">
+        <h2>🕘 Historique des classifications</h2>
+        <p style="font-size:13.5px; color:var(--ocp-gray); margin-top:-6px;">
+            Cet historique conserve toutes les classifications effectuées, même après avoir
+            vidé la liste affichée sur la page principale ou fermé le navigateur.
+        </p>
+
+        {% if records %}
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Candidat (fichier)</th>
+                        <th>Poste affecté</th>
+                        <th>Confiance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>{{ r.filename }}</td>
+                        <td>{{ r.job }}</td>
+                        <td>{{ r.confidence|floatformat:1 }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="actions-row">
+                <a href="{% url 'classifier:download_history_csv' %}" class="btn">⬇️ Télécharger l'historique (CSV)</a>
+                <a href="{% url 'classifier:index' %}" class="btn btn-secondary">← Retour</a>
+                <form method="post" onsubmit="return confirm('Supprimer définitivement tout l\'historique ?');" style="display:inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_history">
+                    <button type="submit" class="btn" style="background-color:#C0392B;">🗑️ Vider l'historique</button>
+                </form>
+            </div>
+        {% else %}
+            <p>Aucune classification enregistrée pour le moment.</p>
+            <div class="actions-row">
+                <a href="{% url 'classifier:index' %}" class="btn btn-secondary">← Retour</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

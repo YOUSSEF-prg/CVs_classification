@@ -1,0 +1,208 @@
+{% extends "classifier/base.html" %}
+{% load static %}
+
+{% block content %}
+    {% if pipeline %}
+    {# ------------------------------------------------------------ #}
+    {# Dépôt de CV                                                     #}
+    {# ------------------------------------------------------------ #}
+    <section class="ocp-panel">
+        <h2>📄 Dépôt des CV des candidats</h2>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="classify">
+            <div class="upload-dropzone">
+                {{ form.cv_files.label_tag }}<br>
+                {{ form.cv_files }}
+            </div>
+            {% if form.cv_files.errors %}
+                <p style="color:#C0392B; font-size:13px;">{{ form.cv_files.errors|striptags }}</p>
+            {% endif %}
+
+            <div class="actions-row">
+                <button type="submit" class="btn">Classifier les CV déposés</button>
+            </div>
+        </form>
+
+        <form method="post" style="margin-top:6px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="sample_test">
+            <div class="actions-row">
+                <button type="submit" class="btn btn-secondary">🔎 Tester avec un CV exemple du dataset</button>
+            </div>
+        </form>
+    </section>
+    {% else %}
+    <section class="ocp-panel">
+        <p style="margin:0;">
+            <span class="status-badge status-warn">✖ Aucun modèle disponible</span><br><br>
+            Consultez le bouton <b>« ⚙️ État du modèle »</b> en haut à droite pour plus de détails,
+            ou exécutez <code>python train_offline.py</code> pour entraîner le modèle.
+        </p>
+    </section>
+    {% endif %}
+
+    {# ------------------------------------------------------------ #}
+    {# Résultats                                                       #}
+    {# ------------------------------------------------------------ #}
+    {% if results %}
+    <section class="ocp-panel">
+        <h2>Résultats de la classification</h2>
+
+        {% for r in results %}
+            {% if r.error %}
+                <div class="result-card error-card">
+                    <h3>⚠️ {{ r.filename }}</h3>
+                    <p>{{ r.error }}</p>
+                </div>
+            {% else %}
+                <div class="result-card">
+                    <span class="confidence-pill">{{ r.confidence_pct }}% de confiance</span>
+                    <h3>📌 {{ r.filename }}</h3>
+                    <p class="job-line">Poste recommandé : <b>{{ r.best_job }}</b></p>
+
+                    <details class="classement-details">
+                        <summary>Détails du classement</summary>
+                        <div style="margin-top:10px;">
+                            {% for top in r.top_results %}
+                                <div class="score-bar-row">
+                                    <span>{{ top.job }}</span>
+                                    <div class="score-bar-track">
+                                        <div class="score-bar-fill" style="width: {{ top.pct }}%;"></div>
+                                    </div>
+                                    <span>{{ top.pct }}%</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </details>
+
+                    {% if r.skills_flat %}
+                    <div style="margin-top:12px;">
+                        <p style="font-weight:600; color:var(--ocp-green-dark); font-size:13.5px; margin-bottom:6px;">
+                            Compétences détectées :
+                        </p>
+                        <div class="jobs-list">
+                            {% for skill in r.skills_flat %}
+                                <span>{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {# ------------------------------------------------------------ #}
+    {# Récapitulatif + export CSV                                     #}
+    {# ------------------------------------------------------------ #}
+    {% if summary_rows %}
+    <section class="ocp-panel">
+        <h2>✅ Tableau récapitulatif des affectations</h2>
+
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Candidat (fichier)</th>
+                    <th>Poste affecté</th>
+                    <th>Confiance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary_rows %}
+                <tr>
+                    <td>{{ row.candidat }}</td>
+                    <td>{{ row.poste }}</td>
+                    <td>{{ row.confiance }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="actions-row">
+            <a href="{% url 'classifier:download_csv' %}" class="btn">⬇️ Télécharger le récapitulatif (CSV)</a>
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="clear">
+                <button type="submit" class="btn btn-secondary">🗑️ Vider la liste</button>
+            </form>
+        </div>
+    </section>
+    {% endif %}
+
+    {# ------------------------------------------------------------ #}
+    {# Affectation optimale multi-candidats (algorithme hongrois)      #}
+    {# ------------------------------------------------------------ #}
+    {% if show_assignment_panel %}
+    <section class="ocp-panel">
+        <h2>🎯 Proposition d'affectation optimale</h2>
+        <p style="font-size:13.5px; color:var(--ocp-gray); margin-top:-6px;">
+            Contrairement à la classification individuelle (chaque CV prend son meilleur
+            score, sans se soucier des autres), cette section calcule la répartition qui
+            maximise le score global de compatibilité sur l'ensemble des candidats,
+            en respectant la capacité (nombre de places) de chaque poste.
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="optimize">
+
+            <p style="font-weight:600; color:var(--ocp-green-dark); margin-bottom:8px;">
+                Capacité de chaque poste ({{ n_candidates }} candidat{{ n_candidates|pluralize }} déposé{{ n_candidates|pluralize }}) :
+            </p>
+            <div class="jobs-list" style="align-items:center;">
+                {% for job in classes %}
+                    <label style="display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--ocp-border); padding:6px 10px; border-radius:8px;">
+                        <span style="color:var(--ocp-green-dark); font-weight:600;">{{ job }}</span>
+                        <input type="number" name="capacity_{{ job }}" min="0" max="50" value="1"
+                               style="width:55px; border:1px solid var(--ocp-border); border-radius:5px; padding:3px 6px;">
+                    </label>
+                {% endfor %}
+            </div>
+
+            <div class="actions-row">
+                <button type="submit" class="btn">🎯 Calculer l'affectation optimale</button>
+            </div>
+        </form>
+
+        {% if assignment_results is not None %}
+            {% if assignment_results %}
+                <table class="summary-table" style="margin-top:20px;">
+                    <thead>
+                        <tr>
+                            <th>Candidat</th>
+                            <th>Poste affecté (optimal)</th>
+                            <th>Score de compatibilité</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in assignment_results %}
+                        <tr>
+                            <td>{{ row.candidat }}</td>
+                            <td>{{ row.poste }}</td>
+                            <td>{{ row.score_pct }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% if assignment_unassigned %}
+                    <p style="color:#A22; font-size:13.5px; margin-top:10px;">
+                        ⚠️ Candidat(s) non affecté(s) (capacité insuffisante) :
+                        {{ assignment_unassigned|join:", " }}
+                    </p>
+                {% endif %}
+
+                <div class="actions-row">
+                    <a href="{% url 'classifier:download_assignment_csv' %}" class="btn">⬇️ Télécharger l'affectation (CSV)</a>
+                </div>
+            {% else %}
+                <p style="margin-top:16px; color:#A22;">Aucune capacité définie sur les postes — indiquez au moins une place pour un poste.</p>
+            {% endif %}
+        {% endif %}
+    </section>
+    {% endif %}
+
+{% endblock %}

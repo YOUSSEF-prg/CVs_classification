@@ -1,0 +1,13 @@
+Django>=5.0,<6.1
+pypdf
+nltk
+scikit-learn
+scipy
+pandas
+numpy
+joblib
+pytesseract
+pdf2image
+Pillow
+gunicorn
+whitenoise
