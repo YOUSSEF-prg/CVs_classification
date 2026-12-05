@@ -1,135 +1,76 @@
-# OCP — Assistant d'Affectation des Stagiaires (version Django déployable)
+# AI Assistant for Intern CV Screening and Assignment (OCP Group)
 
-Version finale déployable de l'application, en Django + templates HTML/CSS
+Built during my Data Science / AI internship at OCP Group (May–Aug. 2026) for the HR team. The application:
 
+1. **reads CVs** in PDF format, including scanned ones (OCR),
+2. **classifies each candidate** into one of 13 target roles, with a confidence score,
+3. **extracts skills** from each CV,
+4. **proposes an optimal assignment** of all candidates to roles under capacity constraints.
+
+It started as a Streamlit prototype and was rebuilt as a deployable Django application, with changes based on feedback from HR users.
+
+> No CVs or personal data are included in this repository. `CV_Dataset/` is empty and must be filled locally.
+
+## Method
+
+| Step | Approach |
+|---|---|
+| Text extraction | `pypdf`. If a PDF has no text layer, it is OCR'd with Tesseract + Poppler (`ocr_utils.py`) |
+| Preprocessing | Lower-casing, French stop-word removal (NLTK) |
+| Classification | TF-IDF (unigrams + bigrams, 5,000 features) + class-balanced logistic regression, stratified 80/20 train/test split (`train_offline.py`) |
+| Confidence | Class probabilities over all 13 roles, top-3 shown for each CV |
+| Skills | Dictionary-based extraction by domain: Data/AI, software development, project management, HR, etc. (`classifier/skills_extractor.py`) |
+| Assignment | Hungarian algorithm (`scipy.optimize.linear_sum_assignment`) that maximises total compatibility given the number of open positions per role. Candidates left without a position are flagged (`classifier/assignment.py`) |
+
+Classification on its own sends each CV to its best-scoring role without looking at other candidates or at capacity. The assignment step solves the problem for all candidates at once.
 
 ## Architecture
 
 ```
 manage.py
-ocr_utils.py            <- OCR (Tesseract + Poppler), inchangé
-train_offline.py        <- Script CLI d'entraînement, inchangé
-ml_utils.py              <- Logique de classification 
-
-ocp_site/                <- Configuration du projet Django
-    settings.py
-    urls.py
-
-classifier/               <- L'application web
-    views.py               <- Upload, classification, compétences, affectation optimale, export CSV
-    forms.py               <- Formulaire d'upload multi-fichiers
-    urls.py
-    skills_extractor.py    <- Extraction de compétences par dictionnaire métier
-    assignment.py           <- Affectation optimale multi-candidats (algorithme hongrois)
-    templates/classifier/
-        base.html          <- Navbar + logo OCP + footer
-        index.html          <- Page principale (statut, upload, résultats, affectation)
-
-static/classifier/
-    css/style.css          <- Charte graphique OCP (vert institutionnel)
-    img/ocp_logo.png       <- Logo officiel fourni
-
-CV_Dataset/                <- Vos CV d'entraînement (1 sous-dossier par métier)
-requirements.txt
+ocr_utils.py             OCR (Tesseract + Poppler)
+train_offline.py         offline training script (CLI)
+ml_utils.py              classification logic
+ocp_site/                Django project settings
+classifier/
+  views.py               upload, classification, skills, optimal assignment, CSV export
+  forms.py               multi-file upload form
+  skills_extractor.py    skill extraction
+  assignment.py          optimal multi-candidate assignment
+  templates/classifier/  HTML templates
+static/classifier/       CSS and images
+CV_Dataset/              training CVs, one subfolder per role (not committed)
 ```
 
-## Installation locale
+## Run locally
+
+Requirements: Python 3.10+, [Tesseract](https://github.com/tesseract-ocr/tesseract) and Poppler installed on your system.
 
 ```bash
 pip install -r requirements.txt
 python manage.py migrate
+
+# Train: put CVs in CV_Dataset/<role>/*.pdf
+python train_offline.py      # writes ocp_model.joblib, ocp_vectorizer.joblib, ocp_classes.joblib
+
+python manage.py runserver   # http://127.0.0.1:8000/
 ```
 
-## Entraîner le modèle (inchangé)
+Debug mode is off by default. For local development, set `DJANGO_DEBUG=True` first (`export DJANGO_DEBUG=True` on Linux/macOS, `set DJANGO_DEBUG=True` on Windows).
 
-Placez vos CV dans `CV_Dataset/<metier>/*.pdf`, puis :
+## Deploy
 
 ```bash
-python train_offline.py
+export DJANGO_SECRET_KEY="<generated-secret>"      # python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+export DJANGO_ALLOWED_HOSTS="your-domain.com"
+python manage.py collectstatic --noinput            # static files served by WhiteNoise
+python manage.py migrate
+gunicorn ocp_site.wsgi:application --bind 0.0.0.0:8000
 ```
 
-Ceci génère `ocp_model.joblib`, `ocp_vectorizer.joblib`, `ocp_classes.joblib`
-à la racine du projet — exactement comme avec la version Streamlit.
+Put Gunicorn behind a reverse proxy (Nginx) for HTTPS. The trained `*.joblib` files must be on the server.
 
-## Lancer en local (développement)
+## Scope and known limitations
 
-```bash
-python manage.py runserver
-```
-
-Ouvrez http://127.0.0.1:8000/
-
-## Déploiement en production
-
-Cette version est prête pour un déploiement réel (contrairement à Streamlit,
-qui n'est pas fait pour ça) :
-
-1. **Variables d'environnement à définir en production** :
-   ```bash
-   export DJANGO_SECRET_KEY="une-vraie-cle-secrete-generee"
-   export DJANGO_DEBUG=False
-   export DJANGO_ALLOWED_HOSTS="votre-domaine.com"
-   ```
-   Générer une clé secrète :
-   ```bash
-   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-   ```
-
-2. **Collecter les fichiers statiques** (logo, CSS) — servis efficacement par
-   Whitenoise, déjà configuré :
-   ```bash
-   python manage.py collectstatic --noinput
-   ```
-
-3. **Appliquer les migrations** (nécessaire pour les sessions, utilisées pour
-   le bouton d'export CSV) :
-   ```bash
-   python manage.py migrate
-   ```
-
-4. **Lancer avec un vrai serveur WSGI** (jamais `runserver` en production) :
-   ```bash
-   gunicorn ocp_site.wsgi:application --bind 0.0.0.0:8000
-   ```
-   Placez idéalement Gunicorn derrière un reverse proxy (Nginx/Apache) pour
-   le HTTPS et la mise en cache.
-
-5. **Le modèle entraîné** (`*.joblib`) doit être présent sur le serveur de
-   production — soit en relançant `train_offline.py` sur le serveur, soit en
-   copiant les fichiers `.joblib` générés en local.
-
-## Fonctionnalités incluses dans cette version
-
-1. **Classification automatique des CV** par poste (TF-IDF + régression logistique) — inchangée.
-2. **Extraction de compétences** (`skills_extractor.py`) : détecte, pour chaque CV, les
-   compétences reconnues dans un dictionnaire organisé par domaine (Data/IA, Développement,
-   Gestion de projet, RH, etc.), affichées sous forme de tags sur chaque carte de résultat.
-3. **Proposition d'affectation optimale** (`assignment.py`) : après avoir classifié plusieurs
-   CV, un panneau permet de définir le nombre de places disponibles par poste, puis calcule
-   la répartition qui **maximise le score global de compatibilité** sur l'ensemble des
-   candidats (algorithme hongrois, `scipy.optimize.linear_sum_assignment`) — contrairement à
-   la classification individuelle qui affecte chaque CV à son meilleur score sans tenir
-   compte des autres candidats ni des places disponibles. Les candidats en surnombre sont
-   explicitement signalés comme non affectés.
-
-**Volontairement non traité** (hors périmètre demandé) : analyse des lettres de motivation,
-analyse de données structurées. Seuls les CV au format PDF sont pris en charge.
-
-## Ce qui a changé par rapport à la version Django précédente
-
-- Interface entièrement en HTML/CSS (templates Django), stylée d'après
-  l'identité visuelle OCP (vert institutionnel, logo officiel).
-- Le récapitulatif des affectations est stocké en session Django (au lieu
-  du `session_state` Streamlit) pour permettre le téléchargement CSV.
-- Les graphiques de confiance (matplotlib côté Streamlit) sont remplacés par
-  de simples barres CSS — plus léger et plus rapide à afficher côté web,
-  sans dépendance à matplotlib pour le rendu des pages.
-- Aucune modification de `ocr_utils.py` ni de `train_offline.py` : la partie
-  entraînement/OCR reste un script CLI indépendant, exactement comme avant.
-
-## Limite connue à corriger vous-même si besoin
-
-Le bouton "Tester avec un CV exemple" prend toujours le **premier** PDF
-trouvé dans `CV_Dataset` (recherche alphabétique) — pas un CV aléatoire.
-Adaptable facilement dans `ml_utils.find_sample_pdf()` si vous préférez un
-tirage aléatoire.
+- Only CVs in PDF format are supported. Cover letters are out of scope.
+- The "Try with a sample CV" button always picks the first PDF in `CV_Dataset` in alphabetical order (`ml_utils.find_sample_pdf()`).
