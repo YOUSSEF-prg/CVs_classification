@@ -30,7 +30,7 @@ SECRET_KEY = os.environ.get(
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # En production, définissez DJANGO_DEBUG=False dans l'environnement.
-DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
+DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "False"
 
 # En production, définissez DJANGO_ALLOWED_HOSTS="mondomaine.com,www.mondomaine.com"
 ALLOWED_HOSTS = [
